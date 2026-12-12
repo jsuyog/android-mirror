@@ -36,6 +36,31 @@ Install the dependencies for your distro:
 | **Debian / Ubuntu** | `sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 scrcpy adb` |
 | **Arch** | `sudo pacman -S python-gobject gtk4 libadwaita scrcpy android-tools` |
 
+## Platform support
+
+**Linux only (with a graphical desktop session).** The app is a GTK4/libadwaita
+window and clicking *Mirror* opens a scrcpy window, so it needs a display server
+(**Wayland or X11**) — it won't run on a headless server or over plain SSH. Any
+desktop environment works (GNOME, KDE, XFCE, …); it isn't tied to GNOME, it just
+needs the GTK4 + libadwaita libraries present.
+
+**Windows and macOS are not supported out of the box.** The underlying tools
+(`scrcpy`, `adb`) are cross-platform, but this front end relies on three
+Linux-specific things:
+
+- the GUI uses **GTK4 + libadwaita** (native on Linux; awkward to install on
+  Windows/macOS);
+- USB detection reads Linux **sysfs** at `/sys/bus/usb/devices` (that path exists
+  only on Linux — on other systems `android_adb_on_usb()` simply returns `False`,
+  so the app falls back to `adb devices` and shows a less specific "not visible"
+  hint, but does not crash);
+- state is stored under the Linux/XDG path `~/.local/state/android-mirror/`.
+
+A port is feasible for anyone who wants it — install GTK4 for Python (e.g. via
+MSYS2 on Windows or Homebrew on macOS), put `scrcpy`/`adb` on `PATH`, and the only
+code change needed is the sysfs USB check (which already degrades gracefully). PRs
+welcome.
+
 ## Set up the phone (once)
 
 1. **Settings → About phone →** tap **Build number** 7 times to unlock *Developer options*.
