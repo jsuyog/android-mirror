@@ -1,138 +1,158 @@
 # Android Mirror
 
-A tiny one‑window Linux desktop app to **mirror and control any Android phone
-from your PC**, with two‑way clipboard and quick file transfer built in.
+Control an Android phone from your computer over USB (or Wi‑Fi): mirror the
+screen, lock/unlock, read status, set volume, **two‑way clipboard**, and
+**transfer files** — with a **cross‑platform command line** (Linux, Windows,
+macOS; works headless) and an optional **Linux desktop GUI**.
 
-It's a friendly [GTK4 / libadwaita](https://gnome.pages.gitlab.gnome.org/libadwaita/)
-front end over the excellent [**scrcpy**](https://github.com/Genymobile/scrcpy)
-and **adb** — no app to install on the phone.
+It's a thin front end over [**scrcpy**](https://github.com/Genymobile/scrcpy)
+and **adb** — nothing to install on the phone.
 
-> **The only phone setup you need: plug in over USB and turn on USB debugging.**
-> Everything else works from there, on any Android phone.
+> **The only phone setup you need: enable USB debugging and plug in over USB.**
+> That's it, on any Android phone.
 
 ---
 
+## Two ways to use it
+
+| | File | Platforms | Headless? |
+| --- | --- | --- | --- |
+| **Command line** | `amctl.py` | Linux · Windows · macOS | ✅ yes (except `mirror`) |
+| **Desktop GUI** | `mirror.py` | Linux (GTK4 / libadwaita) | — needs a desktop |
+
+Both share one engine, `core.py`. The **mirror** itself opens a scrcpy window, so
+that one action needs a display on any OS — everything else (status, lock/unlock,
+volume, file transfer) runs fine on a headless machine or over SSH.
+
 ## Features
 
-- **Mirror & control** – the phone's screen on your PC, driven with mouse and keyboard (scrcpy).
-- **Clipboard, both ways** – inside the mirror window, **Ctrl+C** copies the phone's selection to the PC and **Ctrl+V** pastes the PC's clipboard into the phone.
-- **Send files to the phone** – a file picker pushes a file (**under 5 MB**) into the phone's `Download` folder and makes it show up immediately in the Files/Downloads app.
-- **Lock / Unlock** – sleep the screen or wake it (never bypasses a PIN/pattern — see Security).
-- **Status at a glance** – connection (USB / Wi‑Fi), battery level and charging state, readiness.
-- **Media volume** – a slider for the phone's media volume.
-- **Wi‑Fi (optional bonus)** – once connected over USB it can reconnect over your LAN, so you can unplug and keep mirroring.
+- **Mirror & control** – the phone's screen on your computer, driven with mouse and keyboard.
+- **Clipboard, both ways** – in the mirror window, **Ctrl+C** copies the phone's selection to the computer and **Ctrl+V** pastes the computer's clipboard into the phone.
+- **Send & fetch files** – push a file (**under 5 MB**) to the phone's `Download` folder (and it shows up in the Files/Downloads app right away), or pull one back.
+- **Lock / Unlock** – sleep or wake the screen (never bypasses a PIN/pattern — see Security).
+- **Status** – connection (USB / Wi‑Fi), battery, screen state, media volume.
+- **Media volume** – read or set it.
+- **Wi‑Fi (optional)** – once connected over USB it can reconnect over your LAN.
 
 ## Requirements
 
-- Linux with a desktop session (developed on Wayland; X11 works too)
-- **Python 3**, **PyGObject**, **GTK 4**, **libadwaita**
-- **scrcpy** (v2+; v5 recommended) and **adb** on your `PATH`
+- **Python 3.8+**
+- **adb** (Android platform‑tools) on your `PATH` — needed by every command.
+- **scrcpy** on your `PATH` — needed only for the `mirror` command / GUI mirror.
+- **GUI only (Linux):** PyGObject + GTK 4 + libadwaita.
 
-Install the dependencies for your distro:
+Install them:
 
-| Distro | Command |
+| OS | Command |
 | --- | --- |
-| **Fedora** | `sudo dnf install python3-gobject gtk4 libadwaita scrcpy android-tools` |
-| **Debian / Ubuntu** | `sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 scrcpy adb` |
-| **Arch** | `sudo pacman -S python-gobject gtk4 libadwaita scrcpy android-tools` |
-
-## Platform support
-
-**Linux only (with a graphical desktop session).** The app is a GTK4/libadwaita
-window and clicking *Mirror* opens a scrcpy window, so it needs a display server
-(**Wayland or X11**) — it won't run on a headless server or over plain SSH. Any
-desktop environment works (GNOME, KDE, XFCE, …); it isn't tied to GNOME, it just
-needs the GTK4 + libadwaita libraries present.
-
-**Windows and macOS are not supported out of the box.** The underlying tools
-(`scrcpy`, `adb`) are cross-platform, but this front end relies on three
-Linux-specific things:
-
-- the GUI uses **GTK4 + libadwaita** (native on Linux; awkward to install on
-  Windows/macOS);
-- USB detection reads Linux **sysfs** at `/sys/bus/usb/devices` (that path exists
-  only on Linux — on other systems `android_adb_on_usb()` simply returns `False`,
-  so the app falls back to `adb devices` and shows a less specific "not visible"
-  hint, but does not crash);
-- state is stored under the Linux/XDG path `~/.local/state/android-mirror/`.
-
-A port is feasible for anyone who wants it — install GTK4 for Python (e.g. via
-MSYS2 on Windows or Homebrew on macOS), put `scrcpy`/`adb` on `PATH`, and the only
-code change needed is the sysfs USB check (which already degrades gracefully). PRs
-welcome.
+| **Fedora** | `sudo dnf install python3 android-tools scrcpy` · GUI: `sudo dnf install python3-gobject gtk4 libadwaita` |
+| **Debian / Ubuntu** | `sudo apt install python3 adb scrcpy` · GUI: `sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1` |
+| **Arch** | `sudo pacman -S python android-tools scrcpy` · GUI: `sudo pacman -S python-gobject gtk4 libadwaita` |
+| **macOS** | `brew install scrcpy` (pulls in `adb`); Python 3 from `brew install python` or python.org |
+| **Windows** | `winget install Genymobile.scrcpy` (bundles `adb`) or `scoop install scrcpy adb`; Python from python.org |
 
 ## Set up the phone (once)
 
 1. **Settings → About phone →** tap **Build number** 7 times to unlock *Developer options*.
 2. **Settings → System → Developer options →** turn on **USB debugging**.
-3. Plug the phone into the PC with a USB cable and tap **Allow** on the
-   *"Allow USB debugging?"* prompt. (Tick *Always allow from this computer* to skip it next time.)
+3. Plug the phone into the computer and tap **Allow** on the *"Allow USB debugging?"*
+   prompt. (Tick *Always allow from this computer* to skip it next time.)
 
-That's the whole setup.
+## Usage
 
-## Run
+### Command line — any OS, headless friendly
+
+```bash
+python3 amctl.py status                      # connection, battery, screen, volume
+python3 amctl.py unlock                       # wake the screen
+python3 amctl.py lock                         # turn the screen off
+python3 amctl.py volume                       # show media volume
+python3 amctl.py volume 7                      # set media volume (index, usually 0-15)
+python3 amctl.py push ./photo.jpg             # send a file (< 5 MB) to Download
+python3 amctl.py pull /sdcard/Download/x.pdf . # fetch a file to this folder
+python3 amctl.py mirror                        # open the screen mirror (needs a display)
+python3 amctl.py gui                           # launch the desktop GUI (Linux)
+```
+
+Run `python3 amctl.py -h` for the full list. (Tip: `chmod +x amctl.py` and run it
+directly, or add an `amctl` alias.)
+
+### Desktop GUI — Linux
 
 ```bash
 python3 mirror.py
 ```
 
-Click **Mirror** to open the phone's screen. Click **Lock / Unlock** to toggle the
-screen. Use **Send file to phone…** to copy a file across.
+Click **Mirror** for the screen, **Lock / Unlock** to toggle it, **Send file to
+phone…** to copy a file across.
 
-### Optional: add it to your app menu
+#### Optional: add the GUI to your app menu
 
-Copy `android-mirror.desktop` to `~/.local/share/applications/`, edit its `Exec=`
-line to the full path of `mirror.py`, then it appears in your launcher:
+Copy `android-mirror.desktop` to `~/.local/share/applications/`, editing its
+`Exec=` line to the full path of `mirror.py`.
 
-```bash
-install -Dm644 android-mirror.desktop ~/.local/share/applications/io.github.jsuyog.AndroidMirror.desktop
-# then edit the Exec= line to point at your mirror.py
-```
+## Platform support
+
+- **Linux** (any distro): CLI and GUI; works with or without a desktop (headless
+  gets the CLI, minus the live `mirror` window).
+- **Windows / macOS**: the **CLI** works (`adb`/`scrcpy` are cross‑platform; the
+  engine uses only the Python standard library). The **GTK GUI** is Linux‑only —
+  use `amctl.py`, or run `amctl.py mirror` for the scrcpy window.
+- **`mirror` needs a display on every OS** — scrcpy draws a window, so it can't
+  show a mirror on a truly headless box (everything else there still works).
+
+A few internals adapt per platform automatically: USB "plugged‑in but adb‑blind"
+detection uses Linux `sysfs` and simply no‑ops elsewhere (falling back to `adb`);
+the LAN scan for Wi‑Fi uses a standard socket (no external tools); and state is
+kept in the OS‑appropriate folder (`~/.local/state`, `%LOCALAPPDATA%`, or
+`~/Library/Application Support`).
 
 ## Using the clipboard
 
 Inside the **mirror window**:
 
-- **Ctrl+C** — copy the selected text on the phone to the PC clipboard.
-- **Ctrl+V** — paste the PC clipboard into the phone.
+- **Ctrl+C** — copy the selected text on the phone to the computer clipboard.
+- **Ctrl+V** — paste the computer clipboard into the phone.
 
-The app runs scrcpy with `--shortcut-mod=lctrl` (so Ctrl is the clipboard key)
-and `--legacy-paste` (types the text in as key events, which makes paste work
-even on ROMs that ignore a programmatically‑set clipboard).
+The mirror runs scrcpy with `--shortcut-mod=lctrl` (so Ctrl is the clipboard key)
+and `--legacy-paste` (types the text in as key events, so paste works even on ROMs
+that ignore a programmatically‑set clipboard).
 
 > **Note:** with `--legacy-paste`, a newline in pasted text becomes **Enter** —
-> handy for single lines, but in a chat app it may send the message. If you paste
-> multi‑line text a lot, remove `--legacy-paste` from `launch_mirror()` in
-> `mirror.py` to use scrcpy's normal clipboard paste instead.
+> fine for single lines, but in a chat app it may send the message. Remove
+> `--legacy-paste` in `core.py`'s `launch_mirror()` to use scrcpy's normal paste.
 
 ## Sending files
 
 - Files land in `/sdcard/Download/` (internal storage → **Download**).
-- The limit is **under 5 MB** (change `MAX_FILE_MB` in `mirror.py` to adjust).
+- The limit is **under 5 MB** (change `MAX_FILE_MB` in `core.py`).
 - After each push the app asks Android to re‑scan, so the file appears in the
   Files/Downloads app and Gallery without a reboot.
 
 ## Security
 
-- **adb over TCP (Wi‑Fi mirroring):** to allow mirroring after you unplug, the app
-  can put the phone's adb into TCP mode on port **5555**. Classic adb‑over‑TCP is
-  **unauthenticated on the local network** — anyone on the same Wi‑Fi could connect
-  to the phone while it's in this mode. Only enable Wi‑Fi use on networks you trust;
-  rebooting the phone (or `adb usb`) turns TCP mode back off.
-- **No PIN/pattern bypass:** *Unlock* only wakes the screen and dismisses a
-  non‑secure keyguard. If the phone has a PIN/pattern, it stays locked and the app
-  says so — it never tries to guess or defeat a lock.
-- **No secrets, no telemetry:** the app talks only to `adb`/`scrcpy` on your
-  machine. It stores just the last‑seen phone Wi‑Fi IP and the scrcpy log under
-  `~/.local/state/android-mirror/`.
-- **Commands are safe by construction:** every `adb`/`scrcpy` call uses an argument
-  list (no shell string interpolation), so file names and paths can't inject shell
-  commands.
+- **adb over TCP (Wi‑Fi):** to mirror after you unplug, the phone's adb can be put
+  into TCP mode on port **5555**. Classic adb‑over‑TCP is **unauthenticated on the
+  local network** — anyone on the same Wi‑Fi could connect while it's in this mode.
+  Only use Wi‑Fi on trusted networks; rebooting the phone (or `adb usb`) turns it
+  back off.
+- **No PIN/pattern bypass:** *unlock* only wakes the screen and dismisses a
+  non‑secure keyguard. A real lock stays locked and the app says so.
+- **No secrets, no telemetry:** it talks only to local `adb`/`scrcpy`. State is just
+  the last‑seen phone Wi‑Fi IP and the scrcpy log, under your user state folder.
+- **Safe by construction:** every `adb`/`scrcpy` call uses an argument list (no
+  shell string building), so file names and paths can't inject shell commands.
+
+## Project layout
+
+- `core.py` — the engine: all adb/scrcpy logic, pure standard library, cross‑platform.
+- `amctl.py` — the command line (imports `core`).
+- `mirror.py` — the GTK4 desktop GUI (imports `core`; Linux).
 
 ## Credits & License
 
 - [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile — Apache‑2.0
-- [Android Debug Bridge (adb)](https://developer.android.com/tools/adb) — part of the Android SDK Platform Tools
+- [Android Debug Bridge (adb)](https://developer.android.com/tools/adb) — Android SDK Platform Tools
 
-This project is released under the **MIT License** — see [LICENSE](LICENSE).
-It is not affiliated with Google, scrcpy, or any phone maker.
+Released under the **MIT License** — see [LICENSE](LICENSE). Not affiliated with
+Google, scrcpy, or any phone maker.
