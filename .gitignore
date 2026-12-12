@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# App state / logs (kept under ~/.local/state, but ignore stray copies)
+*.log
+
+# A locally bundled scrcpy/adb build is not distributed with the repo
+tools/
+
+# Editor / OS cruft
+.vscode/
+.idea/
+*.swp
+.DS_Store

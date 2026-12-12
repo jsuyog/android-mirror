@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Android Mirror
+Comment=Mirror and control an Android phone from your PC
+# Edit this to the full path of mirror.py on your machine:
+Exec=python3 %h/android-mirror/mirror.py
+Icon=phone
+Terminal=false
+Categories=Utility;GTK;
+Keywords=android;scrcpy;mirror;adb;phone;
+StartupNotify=true
